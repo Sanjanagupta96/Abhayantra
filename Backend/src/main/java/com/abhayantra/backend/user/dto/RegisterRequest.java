@@ -14,6 +14,7 @@ public class RegisterRequest {
   @Size(min = 10, max = 20)
   private String phone;
 
+  @NotBlank
   @Email
   @Size(max = 120)
   private String email;

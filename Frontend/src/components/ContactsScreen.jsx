@@ -1,33 +1,14 @@
 import React, { useState } from 'react'
 import { PhoneCall, Shield, UserRound, X, Trash2 } from 'lucide-react'
+import {
+  DEFAULT_EMERGENCY_CONTACTS,
+  getEmergencyContacts,
+  normalizePhone,
+  saveEmergencyContacts,
+} from '../lib/emergency.js'
 
 export default function ContactsScreen() {
-  const [contacts, setContacts] = useState([
-    {
-      name: 'Mom',
-      relation: 'Primary Guardian',
-      phone: '+91 98XX-XX45',
-      badge: 'Home',
-    },
-    {
-      name: 'College Security',
-      relation: 'Campus Help Desk',
-      phone: '1800-123-000',
-      badge: 'Campus',
-    },
-    {
-      name: 'Best Friend',
-      relation: 'Trusted Contact',
-      phone: '+91 98XX-XX72',
-      badge: 'Friend',
-    },
-    {
-      name: 'Women Helpline',
-      relation: 'Emergency Service',
-      phone: '1091',
-      badge: 'Govt',
-    },
-  ])
+  const [contacts, setContacts] = useState(() => getEmergencyContacts())
 
   const [showModal, setShowModal] = useState(false)
 
@@ -54,6 +35,7 @@ export default function ContactsScreen() {
     }
 
     setContacts([...contacts, newContact])
+    saveEmergencyContacts([...contacts, newContact])
 
     setNewContact({
       name: '',
@@ -68,6 +50,12 @@ export default function ContactsScreen() {
   const handleDelete = (indexToDelete) => {
     const updatedContacts = contacts.filter((_, index) => index !== indexToDelete)
     setContacts(updatedContacts)
+    saveEmergencyContacts(updatedContacts)
+  }
+
+  const handleResetDefaults = () => {
+    setContacts(DEFAULT_EMERGENCY_CONTACTS)
+    saveEmergencyContacts(DEFAULT_EMERGENCY_CONTACTS)
   }
 
   return (
@@ -89,6 +77,13 @@ export default function ContactsScreen() {
           + Add
         </button>
       </header>
+      <button
+        type="button"
+        onClick={handleResetDefaults}
+        className="self-start text-[10px] text-fuchsia-200/90 underline underline-offset-2 hover:text-fuchsia-50"
+      >
+        Reset recommended contacts
+      </button>
 
       {/* CONTACT LIST */}
       <div className="flex-1 space-y-2 overflow-y-auto pr-1">
@@ -119,7 +114,7 @@ export default function ContactsScreen() {
             {/* CALL BUTTON */}
             <button
               type="button"
-              onClick={() => window.location.href = `tel:${c.phone}`}
+              onClick={() => (window.location.href = `tel:${normalizePhone(c.phone)}`)}
               className="h-8 w-8 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center text-white shadow-md active:scale-95 transition"
             >
               <PhoneCall className="h-4 w-4" />

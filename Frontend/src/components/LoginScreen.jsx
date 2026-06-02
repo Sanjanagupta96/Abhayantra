@@ -20,8 +20,8 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     setLoginError('')
-    if (!formData.email || !formData.password) {
-      setLoginError('Please enter email and password.')
+      if (!formData.email || !formData.password) {
+        setLoginError('Please enter email/phone and password.')
       return
     }
 
@@ -65,6 +65,15 @@ export default function LoginScreen() {
       }
       navigate((userData.role || 'USER') === 'ADMIN' ? '/admin' : '/home')
     } catch (err) {
+      if (err?.code === 'ACCOUNT_NOT_VERIFIED') {
+        navigate('/verify', {
+          state: {
+            identifier: err?.data?.identifier || formData.email.trim(),
+            verification: err?.data?.verification || null,
+          },
+        })
+        return
+      }
       setLoginError(err?.message || 'Invalid email or password.')
     }
   }
@@ -84,12 +93,12 @@ export default function LoginScreen() {
       <div className="space-y-3 mt-1">
         <div className="space-y-1.5">
           <label className="text-[11px] font-medium text-fuchsia-100/80">
-            Email
+            Email or Phone
           </label>
           <input
             type="email"
             name="email"
-            placeholder="you@example.com"
+            placeholder="you@example.com or +91xxxxxxxxxx"
             value={formData.email}
             onChange={handleChange}
             className="w-full rounded-xl bg-white/5 border border-white/15 px-3 py-2 text-[12px] text-fuchsia-50 placeholder:text-fuchsia-100/40 outline-none focus:ring-2 focus:ring-fuchsia-400/70 focus:border-fuchsia-300/80"

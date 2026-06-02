@@ -11,7 +11,14 @@ import {
   UserPlus,
   UserRound,
   Users,
+  Video,
 } from 'lucide-react'
+import {
+  getCurrentLocationText,
+  getEmergencyContacts,
+  getEmergencyShareText,
+  normalizePhone,
+} from '../lib/emergency.js'
 
 function isLoggedIn() {
   try {
@@ -24,6 +31,8 @@ function isLoggedIn() {
 export default function HomeScreen() {
   const navigate = useNavigate()
   const loggedIn = isLoggedIn()
+  const [sosBusy, setSosBusy] = React.useState(false)
+  const [sosStatus, setSosStatus] = React.useState('')
 
   /** Guest — welcome, about, tips, sign in (all English) */
   if (!loggedIn) {
@@ -162,6 +171,71 @@ export default function HomeScreen() {
   }
 
   /* Logged in — poora dashboard-style home */
+  async function handleSosNow() {
+    setSosBusy(true)
+    setSosStatus('Collecting live location...')
+    const contacts = getEmergencyContacts()
+    const locationText = await getCurrentLocationText()
+    const message = getEmergencyShareText(locationText, contacts)
+
+    setSosStatus('Starting emergency camera recording...')
+    let recordedBlob = null
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      const recorder = new MediaRecorder(stream)
+      const chunks = []
+      recorder.ondataavailable = (e) => chunks.push(e.data)
+      recorder.start()
+      await new Promise((r) => setTimeout(r, 5000))
+      recorder.stop()
+      await new Promise((r) => {
+        recorder.onstop = r
+      })
+      stream.getTracks().forEach((t) => t.stop())
+      recordedBlob = new Blob(chunks, { type: 'video/webm' })
+    } catch {
+      /* camera may be blocked by permissions */
+    }
+
+    setSosStatus('Opening call actions for emergency contacts...')
+    contacts.forEach((c, i) => {
+      const p = normalizePhone(c.phone)
+      if (!p) return
+      setTimeout(() => {
+        window.open(`tel:${p}`, '_self')
+      }, i * 900)
+    })
+
+    if (navigator.share) {
+      try {
+        if (recordedBlob && typeof File !== 'undefined') {
+          const file = new File([recordedBlob], 'abhayantra-sos.webm', { type: 'video/webm' })
+          await navigator.share({
+            title: 'Abhayantra SOS Alert',
+            text: message,
+            files: [file],
+          })
+        } else {
+          await navigator.share({
+            title: 'Abhayantra SOS Alert',
+            text: message,
+          })
+        }
+      } catch {
+        /* user can cancel share */
+      }
+    } else {
+      try {
+        await navigator.clipboard.writeText(message)
+      } catch {
+        /* ignore */
+      }
+    }
+
+    setSosStatus('SOS flow initiated. Share/call actions triggered.')
+    setSosBusy(false)
+  }
+
   return (
     <section className="flex-1 flex flex-col gap-3">
       <div className="rounded-3xl bg-gradient-to-r from-purple-900/90 via-purple-800/95 to-fuchsia-700/90 border border-white/15 px-4 py-4 shadow-lg">
@@ -215,7 +289,8 @@ export default function HomeScreen() {
 
         <button
           type="button"
-          onClick={() => navigate('/dashboard')}
+          onClick={handleSosNow}
+          disabled={sosBusy}
           className="w-full rounded-2xl bg-gradient-to-r from-red-500 via-rose-500 to-orange-500 text-white px-4 py-3 flex items-center justify-between shadow-[0_18px_40px_rgba(248,113,113,0.55)] hover:brightness-110 transition"
         >
           <div className="flex items-center gap-3">
@@ -223,14 +298,27 @@ export default function HomeScreen() {
               <PhoneCall className="h-5 w-5" />
             </div>
             <div className="text-left">
-              <p className="text-[12px] font-semibold">Open SOS Dashboard</p>
+              <p className="text-[12px] font-semibold">SOS (Instant Emergency)</p>
               <p className="text-[10px] text-white/85">
-                Send alert with live location
+                Instant SOS: call + location + camera video
               </p>
             </div>
           </div>
-          <span className="text-[12px] font-semibold">→</span>
+          <span className="text-[12px] font-semibold">{sosBusy ? '...' : 'SOS'}</span>
         </button>
+        {sosStatus && (
+          <div className="rounded-2xl border border-red-300/40 bg-red-500/10 px-3 py-2 text-[10px] text-red-100 flex items-center gap-2">
+            <Video className="h-3.5 w-3.5" />
+            <span>{sosStatus}</span>
+          </div>
+        )}
+
+        <div className="rounded-2xl bg-amber-500/10 border border-amber-400/40 px-3 py-2">
+          <p className="text-[10px] text-amber-100">
+            First time setup: go to <strong>Manage Contacts</strong> and save parents,
+            friends, and helpline numbers before using SOS.
+          </p>
+        </div>
 
         <button
           type="button"
@@ -294,6 +382,15 @@ export default function HomeScreen() {
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={handleSosNow}
+        disabled={sosBusy}
+        className="mt-2 w-full rounded-2xl bg-gradient-to-r from-red-600 via-rose-500 to-orange-500 text-white text-[13px] font-extrabold tracking-[0.2em] py-3.5 shadow-[0_18px_40px_rgba(248,113,113,0.6)] disabled:opacity-70"
+      >
+        {sosBusy ? 'SOS IN PROGRESS...' : 'SOS'}
+      </button>
     </section>
   )
 }

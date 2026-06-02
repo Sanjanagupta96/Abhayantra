@@ -94,7 +94,8 @@ export default function MainLayout({ children }) {
           if (item.kind === 'login') {
             isActive =
               location.pathname === '/login' ||
-              location.pathname === '/register'
+              location.pathname === '/register' ||
+              location.pathname === '/verify'
           } else if (item.kind === 'profile') {
             isActive = location.pathname === '/profile'
           } else if (item.kind === 'tips') {

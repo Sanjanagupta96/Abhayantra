@@ -9,6 +9,7 @@ import MainLayout from './components/MainLayout.jsx'
 import HomeScreen from './components/HomeScreen.jsx'
 import LoginScreen from './components/LoginScreen.jsx'
 import RegisterScreen from './components/RegisterScreen.jsx'
+import VerifyAccountScreen from './components/VerifyAccountScreen.jsx'
 import DashboardScreen from './components/DashboardScreen.jsx'
 import ContactsScreen from './components/ContactsScreen.jsx'
 import SafetyTipsScreen from './components/SafetyTipsScreen.jsx'
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/home" element={<HomeScreen />} />
             <Route path="/login" element={<LoginScreen />} />
             <Route path="/register" element={<RegisterScreen />} />
+            <Route path="/verify" element={<VerifyAccountScreen />} />
             <Route path="/dashboard" element={<DashboardScreen />} />
             <Route path="/contacts" element={<ContactsScreen />} />
             <Route path="/tips" element={<SafetyTipsScreen />} />

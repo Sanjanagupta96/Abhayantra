@@ -39,6 +39,8 @@ public class AdminBootstrap implements CommandLineRunner {
     admin.setPhone(adminPhone.replaceAll("[^+\\d]", ""));
     admin.setPasswordHash(passwordService.hash(adminPassword));
     admin.setRole(Role.ADMIN);
+    admin.setEmailVerified(true);
+    admin.setPhoneVerified(true);
     userRepository.save(admin);
   }
 }
